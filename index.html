@@ -3,47 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ByteArch — Open Data Archives & Telemetry</title>
-  <meta name="description" content="Zero-dependency, automated JSON and CSV open data archives for AI status, LLM API pricing, crypto funding rates, and DeFi TVL growth." />
+  <title>ByteArch — Open Data Archives</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#/" aria-label="ByteArch Home">
+      <a class="brand" href="#/">
         <span class="brand-mark">BA</span>
-        <div class="brand-text">
-          <span class="brand-name">ByteArch</span>
-          <span class="brand-sub">Open Data Archives</span>
-        </div>
+        <span>ByteArch Archives</span>
       </a>
-
-      <nav class="nav-links" id="top-nav" aria-label="Archive navigation"></nav>
-
-      <div class="topbar-actions">
-        <a class="btn btn-ghost" href="https://github.com/bolgac" target="_blank" rel="noopener">
-          GitHub @bolgac
-        </a>
-      </div>
+      <nav class="nav" id="top-nav"></nav>
+      <a class="btn btn-outline btn-sm" href="https://github.com/bolgac" target="_blank" rel="noopener">
+        @bolgac
+      </a>
     </div>
   </header>
 
-  <main class="container main-content" id="app"></main>
+  <main class="container page" id="app"></main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>
-        <strong>ByteArch Open Data</strong> · Maintained by
-        <a href="https://github.com/bolgac" target="_blank" rel="noopener">@bolgac</a>
-      </div>
-      <div class="footer-meta">
-        Zero-dependency Python pipelines · Direct GitHub Raw JSON &amp; CSV feeds
-      </div>
+      <span>ByteArch Open Data · Zero-dependency JSON &amp; CSV feeds</span>
+      <a href="https://github.com/bolgac" target="_blank" rel="noopener">GitHub Profile</a>
     </div>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+  <div class="toast" id="toast"></div>
   <script src="app.js"></script>
 </body>
 </html>
