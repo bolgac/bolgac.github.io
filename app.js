@@ -1,325 +1,211 @@
-const GITHUB_USER = "bolgac";
+const USER = "bolgac";
 
-const ARCHIVES = [
-  {
-    slug: "ai-provider-status-latency",
-    name: "AI Provider Status & Latency",
-    cadence: "Every 1 Hour",
-    commitPolicy: "Diff-only (status, incidents, or latency threshold)",
-    summary:
-      "Hourly live health status, incident feed, and endpoint HTTP latency archive across OpenAI, Anthropic, Google Gemini, xAI, Mistral, DeepSeek, Groq, and OpenRouter.",
-    architecture: [
-      "Zero-dependency Python 3.11+ standard library collector (urllib, json, csv, xml.etree).",
-      "Isolated per-provider fetch & reachability probes with explicit timeouts and SSL resilience.",
-      "Material change detection prevents empty commits when no status or latency shift occurs."
-    ],
-    sources: "Statuspage v2 JSON APIs, Google Cloud incidents JSON, RSS feeds, and unauthenticated reachability probes.",
-    cliCommand: "pip install ai-provider-status-latency && ai-status --only-issues",
-    datasets: [
-      {
-        id: "status",
-        label: "Provider Status",
-        jsonPath: "data/status.json",
-        csvPath: "data/status.csv",
-        itemsKey: "providers",
-        columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "checked_at"]
-      },
-      {
-        id: "incidents",
-        label: "Incidents",
-        jsonPath: "data/incidents.json",
-        csvPath: "data/incidents.csv",
-        itemsKey: "incidents",
-        columns: ["provider", "title", "status", "impact", "started_at", "resolved_at"]
-      }
-    ]
-  },
+const REPOS = [
   {
     slug: "ai-llm-pricing-tracker",
-    name: "AI LLM Pricing Tracker",
-    cadence: "Every 12 Hours",
-    commitPolicy: "Diff-only (token price or context/output limit updates)",
-    summary:
-      "Normalized per-1M-token input and output API pricing, context lengths, and historical pricing diffs across leading foundation model providers.",
-    architecture: [
-      "Normalizes model pricing into consistent USD per 1M input/output tokens.",
-      "Tracks schema-validated model records in JSON, minified JSON, and CSV formats.",
-      "Publishes timestamped snapshots only when pricing or model limits change."
-    ],
-    sources: "OpenRouter public model catalog and provider pricing metadata.",
-    cliCommand: "pip install ai-llm-pricing-tracker",
-    datasets: [
-      {
-        id: "models",
-        label: "Models & Token Pricing",
-        jsonPath: "data/models.json",
-        csvPath: "data/models.csv",
-        itemsKey: "models",
-        columns: ["provider", "model_id", "name", "input_price_per_1m", "output_price_per_1m", "context_length", "updated_at"]
-      }
-    ]
+    title: "AI LLM Pricing Tracker",
+    cadence: "Every 12h",
+    rule: "Diff-only updates",
+    summary: "Normalized per-1M-token input/output API pricing across LLM providers.",
+    sources: "OpenRouter public catalog & provider pricing metadata",
+    jsonPath: "data/models.json",
+    csvPath: "data/models.csv",
+    itemsKey: "models",
+    columns: ["provider", "model_id", "name", "input_price_per_1m", "output_price_per_1m", "context_length"],
+    metricKey: "input_price_per_1m",
+    metricLabel: "Input Price ($ / 1M tokens)",
+    labelKey: "name",
+    secondaryLabelKey: "provider",
+    showCheapestTop5: true
+  },
+  {
+    slug: "ai-provider-status-latency",
+    title: "AI Provider Status & Latency",
+    cadence: "Every 1h",
+    rule: "Diff-only updates",
+    summary: "Live health status, incident feed, and HTTP response latency for AI providers.",
+    sources: "Statuspage v2 JSON, Google Cloud incidents, RSS feeds, reachability probes",
+    jsonPath: "data/status.json",
+    csvPath: "data/status.csv",
+    itemsKey: "providers",
+    columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "checked_at"],
+    metricKey: "latency_ms",
+    metricLabel: "Latency (ms)",
+    labelKey: "name",
+    secondaryLabelKey: "status",
+    showCheapestTop5: false
   },
   {
     slug: "crypto-funding-rates-archive",
-    name: "Crypto Funding Rates Archive",
-    cadence: "Every 4 Hours",
-    commitPolicy: "Scheduled 4h snapshot",
-    summary:
-      "Multi-exchange perpetual futures funding rates, open interest, mark prices, 24h volume, Fear & Greed index, and BTC dominance across Binance and Bybit.",
-    architecture: [
-      "Parallel public market data collector covering 13 major crypto assets.",
-      "Exports 1-hour and 1-day funding snapshots alongside macro market sentiment.",
-      "Deterministic CSV and JSON outputs ready for pandas or backtesting pipelines."
-    ],
-    sources: "Binance Futures API, Bybit v5 Market API, Alternative.me Fear & Greed, CoinGecko Global.",
-    cliCommand: "pip install crypto-funding-rates-archive",
-    datasets: [
-      {
-        id: "funding_1h",
-        label: "Funding Rates (1h)",
-        jsonPath: "data/funding_1h.json",
-        csvPath: "data/funding_1h.csv",
-        itemsKey: "rates",
-        columns: ["symbol", "exchange", "funding_rate", "annualized_rate", "mark_price", "open_interest", "timestamp"]
-      },
-      {
-        id: "funding_1d",
-        label: "Funding Rates (1d)",
-        jsonPath: "data/funding_1d.json",
-        csvPath: "data/funding_1d.csv",
-        itemsKey: "rates",
-        columns: ["symbol", "exchange", "funding_rate", "annualized_rate", "mark_price", "open_interest", "timestamp"]
-      },
-      {
-        id: "market",
-        label: "Market Overview",
-        jsonPath: "data/market.json",
-        csvPath: "data/market.csv",
-        itemsKey: "markets",
-        columns: null
-      }
-    ]
+    title: "Crypto Funding Rates Archive",
+    cadence: "Every 4h",
+    rule: "Scheduled snapshot",
+    summary: "Perpetual funding rates, open interest, mark prices, and market sentiment.",
+    sources: "Binance Futures, Bybit v5, Fear & Greed, CoinGecko",
+    jsonPath: "data/funding_1h.json",
+    csvPath: "data/funding_1h.csv",
+    itemsKey: "rates",
+    columns: ["symbol", "exchange", "funding_rate", "mark_price", "open_interest", "timestamp"],
+    metricKey: "mark_price",
+    metricLabel: "Mark Price ($)",
+    labelKey: "symbol",
+    secondaryLabelKey: "exchange",
+    showCheapestTop5: false
   },
   {
     slug: "defi-tvl-growth-archive",
-    name: "DeFi TVL & Growth Archive",
-    cadence: "Daily (24h)",
-    commitPolicy: "Threshold-based daily update",
-    summary:
-      "Total Value Locked (TVL), 1-day and 7-day capital netflows, and growth rankings across 12 blockchain networks and the top 100 DeFi protocols.",
-    architecture: [
-      "Zero-dependency CLI & automated daily pipeline powered by DefiLlama public endpoints.",
-      "Separates chain-level liquidity metrics from protocol-level TVL rankings.",
-      "Filters noise via material TVL change thresholds before committing."
-    ],
-    sources: "DefiLlama public chains & protocols endpoints.",
-    cliCommand: "pip install defi-tvl-growth-archive",
-    datasets: [
-      {
-        id: "chains",
-        label: "Blockchain Chains",
-        jsonPath: "data/chains.json",
-        csvPath: "data/chains.csv",
-        itemsKey: "chains",
-        columns: ["name", "tvl", "change_1d", "change_7d", "tokenSymbol"]
-      },
-      {
-        id: "protocols",
-        label: "Top 100 Protocols",
-        jsonPath: "data/protocols.json",
-        csvPath: "data/protocols.csv",
-        itemsKey: "protocols",
-        columns: ["name", "category", "chain", "tvl", "change_1d", "change_7d"]
-      }
-    ]
+    title: "DeFi TVL & Growth Archive",
+    cadence: "Daily",
+    rule: "Threshold update",
+    summary: "TVL and 1d/7d growth metrics across chains and top DeFi protocols.",
+    sources: "DefiLlama public endpoints",
+    jsonPath: "data/chains.json",
+    csvPath: "data/chains.csv",
+    itemsKey: "chains",
+    columns: ["name", "tvl", "change_1d", "change_7d", "tokenSymbol"],
+    metricKey: "tvl",
+    metricLabel: "TVL ($)",
+    labelKey: "name",
+    secondaryLabelKey: "tokenSymbol",
+    showCheapestTop5: false
   }
 ];
 
-const payloadCache = new Map();
-
+const cache = new Map();
 const state = {
   slug: "",
-  subTab: "data", // "data" | "overview" | "integration"
-  datasetIdx: 0,
   query: "",
   sortKey: null,
   sortAsc: true,
   rows: [],
   columns: [],
-  updatedAt: "—"
+  updatedAt: "—",
+  selectedRowId: null
 };
 
-function rawFileUrl(slug, path) {
-  return `https://raw.githubusercontent.com/${GITHUB_USER}/${slug}/main/${path}`;
+function rawUrl(slug, path) {
+  return `https://raw.githubusercontent.com/${USER}/${slug}/main/${path}`;
 }
 
-function githubRepoUrl(slug) {
-  return `https://github.com/${GITHUB_USER}/${slug}`;
+function ghUrl(slug) {
+  return `https://github.com/${USER}/${slug}`;
 }
 
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
-}
-
-async function copyText(text, label = "Copied to clipboard") {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast(label);
-  } catch {
-    showToast("Copy failed — please copy manually");
-  }
-}
-
-function escapeHtml(value) {
-  return String(value)
+function esc(v) {
+  return String(v ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
-function extractRows(payload, preferredKey) {
+function toast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function copyVal(text, msg = "Copied") {
+  navigator.clipboard?.writeText(text).then(() => toast(msg)).catch(() => toast("Copy failed"));
+}
+
+async function fetchJson(slug, path) {
+  const key = `${slug}/${path}`;
+  if (cache.has(key)) return cache.get(key);
+  const res = await fetch(`${rawUrl(slug, path)}?t=${Math.floor(Date.now() / 60000)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  cache.set(key, data);
+  return data;
+}
+
+function extractRows(payload, key) {
   if (Array.isArray(payload)) return payload;
   if (payload && typeof payload === "object") {
-    if (preferredKey && Array.isArray(payload[preferredKey])) {
-      return payload[preferredKey];
-    }
-    for (const key of Object.keys(payload)) {
-      if (Array.isArray(payload[key])) return payload[key];
+    if (key && Array.isArray(payload[key])) return payload[key];
+    for (const k of Object.keys(payload)) {
+      if (Array.isArray(payload[k])) return payload[k];
     }
     return [payload];
   }
   return [];
 }
 
-async function loadJson(slug, path) {
-  const key = `${slug}/${path}`;
-  if (payloadCache.has(key)) return payloadCache.get(key);
-  const url = `${rawFileUrl(slug, path)}?t=${Math.floor(Date.now() / 60000)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  payloadCache.set(key, data);
-  return data;
+function rowId(row, idx) {
+  return row.model_id || row.provider || row.symbol || row.name || String(idx);
 }
 
-function renderTopNav() {
+function fmtCell(col, val) {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "boolean") {
+    return `<span class="dot ${val ? "dot-ok" : "dot-err"}"></span>${val}`;
+  }
+  if (col === "status") {
+    const s = String(val).toLowerCase();
+    const cls = s === "operational" ? "dot-ok" : s.includes("degraded") ? "dot-warn" : "dot-err";
+    return `<span class="dot ${cls}"></span>${esc(val)}`;
+  }
+  if (typeof val === "number") {
+    if (col.includes("price")) return `$${val.toFixed(4)}`;
+    if (col === "tvl") return `$${Math.round(val).toLocaleString("en-US")}`;
+    if (col.includes("change_")) return `${val > 0 ? "+" : ""}${val.toFixed(2)}%`;
+    return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  }
+  if (Array.isArray(val)) return esc(val.join(", ") || "—");
+  return esc(val);
+}
+
+function renderNav() {
   const nav = document.getElementById("top-nav");
-  if (!nav) return;
-  const links = [
-    { slug: "", label: "Overview" },
-    ...ARCHIVES.map((a) => ({ slug: a.slug, label: a.slug }))
-  ];
-  nav.innerHTML = links
-    .map(
-      (l) => `
-      <a class="nav-pill ${state.slug === l.slug ? "active" : ""}" href="#/${l.slug}">
-        ${escapeHtml(l.label)}
-      </a>
-    `
-    )
+  const items = [{ slug: "", label: "Overview" }, ...REPOS.map((r) => ({ slug: r.slug, label: r.slug }))];
+  nav.innerHTML = items
+    .map((i) => `<a class="nav-link ${state.slug === i.slug ? "active" : ""}" href="#/${i.slug}">${esc(i.label)}</a>`)
     .join("");
 }
 
-function formatCellValue(col, val) {
-  if (val === null || val === undefined || val === "") return "—";
-  if (typeof val === "boolean") {
-    return val
-      ? `<span class="dot dot-ok"></span>true`
-      : `<span class="dot dot-err"></span>false`;
-  }
-  if (col === "status") {
-    const lower = String(val).toLowerCase();
-    const cls =
-      lower === "operational" || lower === "resolved"
-        ? "dot-ok"
-        : lower.includes("degraded") || lower.includes("minor") || lower.includes("investigating")
-        ? "dot-warn"
-        : "dot-err";
-    return `<span class="dot ${cls}"></span>${escapeHtml(val)}`;
-  }
-  if (typeof val === "number") {
-    if (col.includes("price")) return `$${val.toLocaleString("en-US", { maximumFractionDigits: 4 })}`;
-    if (col === "tvl") return `$${Math.round(val).toLocaleString("en-US")}`;
-    if (col.includes("change_")) {
-      const sign = val > 0 ? "+" : "";
-      return `${sign}${val.toFixed(2)}%`;
-    }
-    return Number.isInteger(val)
-      ? val.toLocaleString("en-US")
-      : val.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  }
-  if (Array.isArray(val)) return escapeHtml(val.join(", ") || "—");
-  if (typeof val === "object") return escapeHtml(JSON.stringify(val));
-  return escapeHtml(val);
-}
-
-async function renderHomeView() {
+async function renderHome() {
   const app = document.getElementById("app");
   app.innerHTML = `
     <section class="hero">
-      <div class="hero-eyebrow">LIVE TELEMETRY &amp; OPEN DATASETS</div>
-      <h1>ByteArch Open Data Archives</h1>
-      <p>
-        Automated, zero-dependency JSON &amp; CSV data pipelines tracking AI API health,
-        LLM token pricing, perpetual crypto funding rates, and DeFi liquidity flows.
-      </p>
+      <h1>Open Data Archives</h1>
+      <p>Automated JSON &amp; CSV feeds for LLM pricing, AI provider health, crypto funding rates, and DeFi liquidity.</p>
     </section>
 
-    <section class="kpi-grid" id="home-kpis">
-      <div class="kpi-card">
-        <div class="kpi-label">Active Archives</div>
-        <div class="kpi-value">${ARCHIVES.length}</div>
-        <div class="kpi-foot">Public GitHub repositories</div>
+    <section class="kpi-row">
+      <div class="kpi">
+        <div class="label">Repositories</div>
+        <div class="value">${REPOS.length}</div>
+        <div class="sub">Automated pipelines</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Total Tracked Records</div>
-        <div class="kpi-value" id="kpi-total-records">Loading...</div>
-        <div class="kpi-foot">Across primary JSON feeds</div>
+      <div class="kpi">
+        <div class="label">Total Rows</div>
+        <div class="value" id="kpi-rows">...</div>
+        <div class="sub">Primary feeds combined</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">AI Provider Health</div>
-        <div class="kpi-value" id="kpi-ai-health">Checking...</div>
-        <div class="kpi-foot">Operational vs total endpoints</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Delivery Format</div>
-        <div class="kpi-value">JSON / CSV</div>
-        <div class="kpi-foot">Direct raw.githubusercontent.com</div>
+      <div class="kpi">
+        <div class="label">AI Status</div>
+        <div class="value" id="kpi-ai">...</div>
+        <div class="sub">Operational endpoints</div>
       </div>
     </section>
 
-    <section class="repo-grid">
-      ${ARCHIVES.map(
-        (repo) => `
-        <article class="repo-card" id="card-${repo.slug}">
+    <section class="cards">
+      ${REPOS.map(
+        (r) => `
+        <article class="card">
           <div>
-            <div class="repo-card-head">
-              <div class="repo-slug">${escapeHtml(repo.slug)}</div>
-              <span class="badge">${escapeHtml(repo.cadence)}</span>
+            <div class="card-top">
+              <div class="card-title">${esc(r.slug)}</div>
+              <span class="tag">${esc(r.cadence)}</span>
             </div>
-            <p class="repo-summary">${escapeHtml(repo.summary)}</p>
+            <p>${esc(r.summary)}</p>
           </div>
-          <div>
-            <div class="repo-stats">
-              <div>
-                <span>Primary Feed</span>
-                <strong>${escapeHtml(repo.datasets[0].jsonPath)}</strong>
-              </div>
-              <div>
-                <span>Records / Updated</span>
-                <strong id="stat-${repo.slug}">Loading...</strong>
-              </div>
-            </div>
-            <div class="card-actions">
-              <a class="btn btn-primary" style="flex:1;" href="#/${repo.slug}">Open Archive</a>
-              <a class="btn" href="${githubRepoUrl(repo.slug)}" target="_blank" rel="noopener">Repo</a>
-            </div>
+          <div class="card-foot">
+            <span id="meta-${r.slug}">Loading...</span>
+            <a class="btn btn-primary btn-sm" href="#/${r.slug}">Explore</a>
           </div>
         </article>
       `
@@ -327,314 +213,334 @@ async function renderHomeView() {
     </section>
   `;
 
-  let totalRecords = 0;
+  let total = 0;
   await Promise.all(
-    ARCHIVES.map(async (repo) => {
-      const ds = repo.datasets[0];
-      const statEl = document.getElementById(`stat-${repo.slug}`);
+    REPOS.map(async (r) => {
+      const el = document.getElementById(`meta-${r.slug}`);
       try {
-        const payload = await loadJson(repo.slug, ds.jsonPath);
-        const rows = extractRows(payload, ds.itemsKey);
-        totalRecords += rows.length;
-        const ts = (payload.updated_at || payload.checked_at || payload.timestamp || "").slice(0, 10);
-        if (statEl) statEl.textContent = `${rows.length} rows · ${ts || "live"}`;
-
-        if (repo.slug === "ai-provider-status-latency") {
-          const okCount = rows.filter((r) => r.status === "operational").length;
-          const healthEl = document.getElementById("kpi-ai-health");
-          if (healthEl) healthEl.textContent = `${okCount} / ${rows.length} OK`;
+        const data = await fetchJson(r.slug, r.jsonPath);
+        const rows = extractRows(data, r.itemsKey);
+        total += rows.length;
+        if (el) el.textContent = `${rows.length} records`;
+        if (r.slug === "ai-provider-status-latency") {
+          const ok = rows.filter((x) => x.status === "operational").length;
+          const aiEl = document.getElementById("kpi-ai");
+          if (aiEl) aiEl.textContent = `${ok}/${rows.length} OK`;
         }
       } catch {
-        if (statEl) statEl.textContent = "Pending sync";
+        if (el) el.textContent = "Pending";
       }
     })
   );
-
-  const totalEl = document.getElementById("kpi-total-records");
-  if (totalEl) totalEl.textContent = totalRecords.toLocaleString("en-US");
+  const rowsEl = document.getElementById("kpi-rows");
+  if (rowsEl) rowsEl.textContent = total.toLocaleString("en-US");
 }
 
-async function renderArchiveView(repo) {
-  const app = document.getElementById("app");
-  const activeDs = repo.datasets[state.datasetIdx] || repo.datasets[0];
-  const rawJson = rawFileUrl(repo.slug, activeDs.jsonPath);
-  const rawCsv = rawFileUrl(repo.slug, activeDs.csvPath);
+function getCheapest5(rows) {
+  return [...rows]
+    .filter((r) => typeof r.input_price_per_1m === "number" && r.input_price_per_1m >= 0)
+    .sort((a, b) => a.input_price_per_1m - b.input_price_per_1m)
+    .slice(0, 5);
+}
 
-  app.innerHTML = `
-    <section class="detail-banner">
-      <a class="breadcrumb" href="#/">← Back to all archives</a>
-      <div class="detail-top">
-        <div>
-          <h1>${escapeHtml(repo.slug)}</h1>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" onclick="copyText('${rawJson}', 'Raw JSON URL copied')">Copy JSON URL</button>
-          <a class="btn" href="${rawJson}" target="_blank" rel="noopener">Raw JSON</a>
-          <a class="btn" href="${rawCsv}" target="_blank" rel="noopener">Raw CSV</a>
-          <a class="btn btn-primary" href="${githubRepoUrl(repo.slug)}" target="_blank" rel="noopener">GitHub Repo</a>
-        </div>
-      </div>
-      <p class="detail-lead">${escapeHtml(repo.summary)}</p>
-      <div class="spec-grid">
-        <div class="spec-item">
-          <div class="k">Sync Cadence</div>
-          <div class="v">${escapeHtml(repo.cadence)}</div>
-        </div>
-        <div class="spec-item">
-          <div class="k">Commit Strategy</div>
-          <div class="v">${escapeHtml(repo.commitPolicy)}</div>
-        </div>
-        <div class="spec-item">
-          <div class="k">Data Sources</div>
-          <div class="v">${escapeHtml(repo.sources)}</div>
-        </div>
-        <div class="spec-item">
-          <div class="k">CLI Package</div>
-          <div class="v"><code>${escapeHtml(repo.cliCommand)}</code></div>
-        </div>
-      </div>
-    </section>
+function buildComparisonSvg(repo, rows, selectedId) {
+  const mKey = repo.metricKey;
+  const numericRows = rows
+    .map((r, idx) => ({ r, id: rowId(r, idx), val: Number(r[mKey]) }))
+    .filter((x) => Number.isFinite(x.val) && x.val > 0);
 
-    <div class="view-tabs">
-      <button class="nav-pill ${state.subTab === "data" ? "active" : ""}" onclick="setSubTab('data')">
-        Live Dataset
-      </button>
-      <button class="nav-pill ${state.subTab === "overview" ? "active" : ""}" onclick="setSubTab('overview')">
-        Overview &amp; Architecture
-      </button>
-      <button class="nav-pill ${state.subTab === "integration" ? "active" : ""}" onclick="setSubTab('integration')">
-        Quick Integration
-      </button>
-    </div>
-
-    <div id="subtab-content"></div>
-  `;
-
-  if (state.subTab === "overview") {
-    renderOverviewSubTab(repo);
-    return;
+  if (!numericRows.length) {
+    return `<div class="empty">No numeric data available for comparison chart.</div>`;
   }
-  if (state.subTab === "integration") {
-    renderIntegrationSubTab(repo, activeDs);
-    return;
-  }
-  await renderDataSubTab(repo, activeDs);
-}
 
-function renderOverviewSubTab(repo) {
-  const container = document.getElementById("subtab-content");
-  container.innerHTML = `
-    <div class="panel-box">
-      <h3>Architecture &amp; Pipeline Design</h3>
-      <ul>
-        ${repo.architecture.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
-      </ul>
-    </div>
-    <div class="panel-box">
-      <h3>Available Output Files</h3>
-      <ul>
-        ${repo.datasets
-          .map(
-            (ds) => `
-          <li>
-            <strong>${escapeHtml(ds.label)}:</strong>
-            <code>${escapeHtml(ds.jsonPath)}</code> · <code>${escapeHtml(ds.csvPath)}</code>
-          </li>
-        `
-          )
-          .join("")}
-      </ul>
-    </div>
+  const chosen = numericRows.find((x) => x.id === selectedId) || [...numericRows].sort((a, b) => a.val - b.val)[0];
+  const chosenProvider = chosen.r[repo.secondaryLabelKey];
+
+  // Compare selected item + peers (either same provider or top/cheapest peers)
+  const peers = numericRows
+    .filter((x) => x.id !== chosen.id)
+    .sort((a, b) => {
+      const aSame = chosenProvider && a.r[repo.secondaryLabelKey] === chosenProvider ? 0 : 1;
+      const bSame = chosenProvider && b.r[repo.secondaryLabelKey] === chosenProvider ? 0 : 1;
+      if (aSame !== bSame) return aSame - bSame;
+      return Math.abs(a.val - chosen.val) - Math.abs(b.val - chosen.val);
+    })
+    .slice(0, 5);
+
+  const items = [chosen, ...peers];
+  const maxVal = Math.max(...items.map((x) => x.val), 1);
+
+  const rowH = 34;
+  const height = items.length * rowH + 12;
+  const width = 560;
+  const labelW = 175;
+  const barMaxW = width - labelW - 95;
+
+  const bars = items
+    .map((item, i) => {
+      const y = i * rowH + 6;
+      const barW = Math.max(4, Math.round((item.val / maxVal) * barMaxW));
+      const isSelected = item.id === chosen.id;
+      const fill = isSelected ? "#60a5fa" : "#334155";
+      const labelText = String(item.r[repo.labelKey] || item.id).slice(0, 24);
+      const valText = mKey.includes("price") ? `$${item.val.toFixed(4)}` : item.val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+      return `
+        <g transform="translate(0, ${y})">
+          <text x="0" y="16" fill="${isSelected ? "#eef2f7" : "#94a3b8"}" font-size="11" font-family="monospace">${esc(labelText)}</text>
+          <rect x="${labelW}" y="4" width="${barW}" height="18" rx="4" fill="${fill}" />
+          <text x="${labelW + barW + 8}" y="17" fill="#cbd5e1" font-size="11" font-family="monospace">${esc(valText)}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Comparison chart">
+      ${bars}
+    </svg>
   `;
 }
 
-function renderIntegrationSubTab(repo, activeDs) {
-  const rawJson = rawFileUrl(repo.slug, activeDs.jsonPath);
-  const pySnippet = `import json, urllib.request\n\nurl = "${rawJson}"\nwith urllib.request.urlopen(url, timeout=15) as resp:\n    payload = json.loads(resp.read().decode("utf-8"))\nprint("Updated at:", payload.get("updated_at"))\nprint("Items:", len(payload.get("${activeDs.itemsKey}", [])))`;
-  const curlSnippet = `curl -sL "${rawJson}" | jq '.'`;
+function renderInsights(repo) {
+  const wrap = document.getElementById("insights-area");
+  if (!wrap) return;
 
-  const container = document.getElementById("subtab-content");
-  container.innerHTML = `
-    <div class="panel-box">
-      <div class="code-header">
-        <span>Python 3.11+ (Zero Dependencies)</span>
-        <button class="btn btn-sm" onclick='copyText(${JSON.stringify(pySnippet)}, "Python snippet copied")'>Copy</button>
+  const cheapest5 = repo.showCheapestTop5 ? getCheapest5(state.rows) : [];
+  const chosenItem =
+    state.rows.map((r, i) => ({ r, id: rowId(r, i) })).find((x) => x.id === state.selectedRowId)?.r ||
+    (cheapest5[0] || state.rows[0]);
+
+  const focusName = chosenItem ? (chosenItem[repo.labelKey] || chosenItem.model_id || chosenItem.provider || "") : "—";
+
+  const leftPanel = repo.showCheapestTop5
+    ? `
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Cheapest 5 Models (Input / 1M)</span>
+          <span class="panel-sub">Click row to compare</span>
+        </div>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Provider</th>
+              <th>Input</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${cheapest5
+              .map((m, idx) => {
+                const id = rowId(m, idx);
+                const sel = id === state.selectedRowId ? "selected" : "";
+                return `
+                  <tr class="${sel}" onclick="selectRow('${esc(id)}')">
+                    <td>${esc(String(m.name || m.model_id || "").slice(0, 26))}</td>
+                    <td>${esc(m.provider || "—")}</td>
+                    <td>$${Number(m.input_price_per_1m).toFixed(4)}</td>
+                    <td>${typeof m.output_price_per_1m === "number" ? "$" + m.output_price_per_1m.toFixed(4) : "—"}</td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
       </div>
-      <pre class="code-block">${escapeHtml(pySnippet)}</pre>
-    </div>
-
-    <div class="panel-box">
-      <div class="code-header">
-        <span>cURL</span>
-        <button class="btn btn-sm" onclick='copyText(${JSON.stringify(curlSnippet)}, "cURL command copied")'>Copy</button>
-      </div>
-      <pre class="code-block">${escapeHtml(curlSnippet)}</pre>
-    </div>
-  `;
-}
-
-async function renderDataSubTab(repo, activeDs) {
-  const container = document.getElementById("subtab-content");
-  container.innerHTML = `
-    <div class="toolbar">
-      <div class="dataset-tabs">
-        ${repo.datasets
-          .map(
-            (ds, idx) => `
-          <button class="nav-pill ${idx === state.datasetIdx ? "active" : ""}" onclick="setDataset(${idx})">
-            ${escapeHtml(ds.label)}
-          </button>
-        `
-          )
-          .join("")}
-      </div>
-      <div class="toolbar-right">
-        <input
-          class="search-box"
-          type="search"
-          placeholder="Search records..."
-          value="${escapeHtml(state.query)}"
-          oninput="setQuery(this.value)"
-        />
-      </div>
-    </div>
-
-    <div class="table-meta" id="table-meta">Loading dataset...</div>
-    <div class="table-container" id="table-wrap">
-      <div class="empty-box">Fetching ${escapeHtml(activeDs.jsonPath)}...</div>
-    </div>
-  `;
-
-  try {
-    const payload = await loadJson(repo.slug, activeDs.jsonPath);
-    const rows = extractRows(payload, activeDs.itemsKey);
-    state.rows = rows;
-    state.updatedAt = payload.updated_at || payload.checked_at || payload.timestamp || "N/A";
-    state.columns =
-      activeDs.columns && activeDs.columns.length
-        ? activeDs.columns.filter((c) => rows.some((r) => r && c in r))
-        : rows[0]
-        ? Object.keys(rows[0])
-        : [];
-    renderDataTable();
-  } catch (err) {
-    document.getElementById("table-meta").textContent = "Dataset unavailable";
-    document.getElementById("table-wrap").innerHTML = `
-      <div class="empty-box">
-        Could not fetch <strong>${escapeHtml(activeDs.jsonPath)}</strong> (${escapeHtml(err.message)}).<br/>
-        Ensure the repository is public and the file has been pushed to <code>main</code>.
+    `
+    : `
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Selected Record</span>
+          <span class="panel-sub">${esc(repo.rule)}</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">
+          Click any row in the dataset table below to compare <strong>${esc(repo.metricLabel)}</strong> against nearby entries.
+        </p>
+        <div class="meta-cell">
+          <div class="k">Focused Item</div>
+          <div class="v" style="font-family:var(--mono);">${esc(focusName)}</div>
+        </div>
       </div>
     `;
-  }
+
+  wrap.innerHTML = `
+    <div class="insights-grid">
+      ${leftPanel}
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">${esc(repo.metricLabel)} Comparison</span>
+          <span class="panel-sub">Focus: ${esc(String(focusName).slice(0, 22))}</span>
+        </div>
+        ${buildComparisonSvg(repo, state.rows, state.selectedRowId)}
+      </div>
+    </div>
+  `;
 }
 
-function renderDataTable() {
-  const metaEl = document.getElementById("table-meta");
-  const wrapEl = document.getElementById("table-wrap");
-  if (!metaEl || !wrapEl) return;
+function renderMainTable(repo) {
+  const meta = document.getElementById("table-meta");
+  const wrap = document.getElementById("table-wrap");
+  if (!meta || !wrap) return;
 
   const q = state.query.trim().toLowerCase();
-  let filtered = q
-    ? state.rows.filter((row) => JSON.stringify(row).toLowerCase().includes(q))
-    : [...state.rows];
+  let list = q ? state.rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : [...state.rows];
 
   if (state.sortKey) {
-    const key = state.sortKey;
+    const k = state.sortKey;
     const dir = state.sortAsc ? 1 : -1;
-    filtered.sort((a, b) => {
-      const va = a?.[key];
-      const vb = b?.[key];
+    list.sort((a, b) => {
+      const va = a?.[k];
+      const vb = b?.[k];
       if (va === vb) return 0;
-      if (va === null || va === undefined) return 1;
-      if (vb === null || vb === undefined) return -1;
+      if (va == null) return 1;
+      if (vb == null) return -1;
       if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
       return String(va).localeCompare(String(vb)) * dir;
     });
   }
 
-  metaEl.innerHTML = `
-    <span>Last updated: <strong>${escapeHtml(state.updatedAt)}</strong></span>
-    <span>Showing ${filtered.length} of ${state.rows.length} records (click column headers to sort)</span>
-  `;
+  meta.textContent = `Updated: ${state.updatedAt} · ${list.length} / ${state.rows.length} rows`;
 
-  if (!filtered.length || !state.columns.length) {
-    wrapEl.innerHTML = `<div class="empty-box">No matching records found.</div>`;
+  if (!list.length || !state.columns.length) {
+    wrap.innerHTML = `<div class="empty">No matching rows.</div>`;
     return;
   }
 
-  wrapEl.innerHTML = `
-    <table>
+  wrap.innerHTML = `
+    <table class="data-table">
       <thead>
         <tr>
           ${state.columns
-            .map((col) => {
-              const arrow = state.sortKey === col ? (state.sortAsc ? " ▲" : " ▼") : "";
-              return `<th onclick="toggleSort('${escapeHtml(col)}')">${escapeHtml(col)}${arrow}</th>`;
+            .map((c) => {
+              const mark = state.sortKey === c ? (state.sortAsc ? " ↑" : " ↓") : "";
+              return `<th onclick="sortBy('${esc(c)}')">${esc(c)}${mark}</th>`;
             })
             .join("")}
         </tr>
       </thead>
       <tbody>
-        ${filtered
-          .slice(0, 250)
-          .map(
-            (row) => `
-          <tr>
-            ${state.columns.map((col) => `<td>${formatCellValue(col, row[col])}</td>`).join("")}
-          </tr>
-        `
-          )
+        ${list
+          .slice(0, 200)
+          .map((row, i) => {
+            const id = rowId(row, i);
+            const sel = id === state.selectedRowId ? "selected" : "";
+            return `
+              <tr class="${sel}" onclick="selectRow('${esc(id)}')">
+                ${state.columns.map((c) => `<td>${fmtCell(c, row[c])}</td>`).join("")}
+              </tr>
+            `;
+          })
           .join("")}
       </tbody>
     </table>
   `;
 }
 
-function setSubTab(tab) {
-  state.subTab = tab;
-  const repo = ARCHIVES.find((a) => a.slug === state.slug);
-  if (repo) renderArchiveView(repo);
+async function renderRepo(repo) {
+  const app = document.getElementById("app");
+  const jsonLink = rawUrl(repo.slug, repo.jsonPath);
+  const csvLink = rawUrl(repo.slug, repo.csvPath);
+
+  app.innerHTML = `
+    <section class="detail-head">
+      <a class="back" href="#/">← All archives</a>
+      <div class="title-bar">
+        <h1>${esc(repo.slug)}</h1>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="copyVal('${jsonLink}', 'JSON URL copied')">Copy JSON URL</button>
+          <a class="btn btn-sm" href="${jsonLink}" target="_blank" rel="noopener">Raw JSON</a>
+          <a class="btn btn-sm" href="${csvLink}" target="_blank" rel="noopener">Raw CSV</a>
+          <a class="btn btn-primary btn-sm" href="${ghUrl(repo.slug)}" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+      <p class="lead">${esc(repo.summary)}</p>
+      <div class="meta-strip">
+        <div class="meta-cell"><div class="k">Cadence</div><div class="v">${esc(repo.cadence)}</div></div>
+        <div class="meta-cell"><div class="k">Commit Rule</div><div class="v">${esc(repo.rule)}</div></div>
+        <div class="meta-cell"><div class="k">Sources</div><div class="v">${esc(repo.sources)}</div></div>
+      </div>
+    </section>
+
+    <div id="insights-area"></div>
+
+    <div class="toolbar">
+      <div class="table-meta" id="table-meta">Loading...</div>
+      <input class="search" type="search" placeholder="Filter rows..." value="${esc(state.query)}" oninput="onSearch(this.value)" />
+    </div>
+
+    <div class="table-card" id="table-wrap">
+      <div class="empty">Loading ${esc(repo.jsonPath)}...</div>
+    </div>
+
+    <section class="panel" style="margin-top:18px;">
+      <div class="panel-header">
+        <span class="panel-title">Quick Fetch (Python)</span>
+        <button class="btn btn-sm" onclick="copyVal('curl -sL ${jsonLink}', 'cURL copied')">Copy cURL</button>
+      </div>
+      <pre class="snippet">import json, urllib.request
+data = json.loads(urllib.request.urlopen("${jsonLink}", timeout=15).read().decode())
+print(data.get("updated_at"), len(data.get("${repo.itemsKey}", [])))</pre>
+    </section>
+  `;
+
+  try {
+    const payload = await fetchJson(repo.slug, repo.jsonPath);
+    const rows = extractRows(payload, repo.itemsKey);
+    state.rows = rows;
+    state.updatedAt = payload.updated_at || payload.checked_at || payload.timestamp || "N/A";
+    state.columns = repo.columns.filter((c) => rows.some((r) => r && c in r));
+    if (!state.columns.length && rows[0]) state.columns = Object.keys(rows[0]).slice(0, 7);
+
+    if (!state.selectedRowId && rows.length) {
+      const defaultItem = repo.showCheapestTop5 ? getCheapest5(rows)[0] || rows[0] : rows[0];
+      state.selectedRowId = rowId(defaultItem, 0);
+    }
+
+    renderInsights(repo);
+    renderMainTable(repo);
+  } catch (err) {
+    document.getElementById("table-wrap").innerHTML = `<div class="empty">Failed to load ${esc(repo.jsonPath)} (${esc(err.message)})</div>`;
+  }
 }
 
-function setDataset(idx) {
-  state.datasetIdx = idx;
-  state.query = "";
-  state.sortKey = null;
-  const repo = ARCHIVES.find((a) => a.slug === state.slug);
-  if (repo) renderArchiveView(repo);
+function selectRow(id) {
+  state.selectedRowId = id;
+  const repo = REPOS.find((r) => r.slug === state.slug);
+  if (!repo) return;
+  renderInsights(repo);
+  renderMainTable(repo);
 }
 
-function setQuery(val) {
+function onSearch(val) {
   state.query = val;
-  renderDataTable();
+  const repo = REPOS.find((r) => r.slug === state.slug);
+  if (repo) renderMainTable(repo);
 }
 
-function toggleSort(col) {
-  if (state.sortKey === col) {
-    state.sortAsc = !state.sortAsc;
-  } else {
+function sortBy(col) {
+  if (state.sortKey === col) state.sortAsc = !state.sortAsc;
+  else {
     state.sortKey = col;
     state.sortAsc = true;
   }
-  renderDataTable();
+  const repo = REPOS.find((r) => r.slug === state.slug);
+  if (repo) renderMainTable(repo);
 }
 
-function handleRoute() {
+function route() {
   const slug = window.location.hash.replace(/^#\/?/, "").split("?")[0].trim();
-  const repo = ARCHIVES.find((a) => a.slug === slug);
+  const repo = REPOS.find((r) => r.slug === slug);
   state.slug = repo ? repo.slug : "";
-  state.subTab = "data";
-  state.datasetIdx = 0;
   state.query = "";
   state.sortKey = null;
+  state.sortAsc = true;
+  state.selectedRowId = null;
 
-  renderTopNav();
-  if (repo) {
-    renderArchiveView(repo);
-  } else {
-    renderHomeView();
-  }
+  renderNav();
+  if (repo) renderRepo(repo);
+  else renderHome();
 }
 
-window.addEventListener("hashchange", handleRoute);
-handleRoute();
+window.addEventListener("hashchange", route);
+route();
