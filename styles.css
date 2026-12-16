@@ -207,6 +207,12 @@ a:hover { text-decoration: underline; }
   color: var(--subtle);
   font-family: var(--mono);
 }
+.card-foot .actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-family: var(--sans);
+}
 
 /* Detail Header & Specs */
 .detail-head {
@@ -226,6 +232,7 @@ a:hover { text-decoration: underline; }
   margin-bottom: 8px;
 }
 .title-bar h1 { font-family: var(--mono); font-size: 1.3rem; }
+.repo-slug { font-family: var(--mono); font-size: 0.78rem; color: var(--subtle); margin-top: 2px; }
 .lead { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
 
 .meta-strip {
@@ -288,6 +295,12 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 10px;
+}
+
+.table-meta {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -358,6 +371,7 @@ table.data-table tbody tr.selected td { background: var(--accent-bg); }
 .dot-ok { background: var(--ok); }
 .dot-warn { background: var(--warn); }
 .dot-err { background: var(--err); }
+.dot-muted { background: var(--subtle); }
 
 .empty {
   padding: 32px;
