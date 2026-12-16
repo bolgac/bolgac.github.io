@@ -35,16 +35,16 @@ const REPOS = [
     secondaryLabelKey: "status",
     showCheapestTop5: false
   },
-  {
+{
     slug: "crypto-funding-rates-archive",
     title: "Crypto Funding Rates Archive",
     cadence: "Every 4h",
     rule: "Scheduled snapshot",
     summary: "Perpetual funding rates, open interest, mark prices, and market sentiment.",
     sources: "Binance Futures, Bybit v5, Fear & Greed, CoinGecko",
-    jsonPath: "data/funding_1h.json",
-    csvPath: "data/funding_1h.csv",
-    itemsKey: "rates",
+    jsonPath: "data/market.json",
+    csvPath: "data/market.csv",
+    itemsKey: "markets",
     columns: ["symbol", "exchange", "funding_rate", "mark_price", "open_interest", "timestamp"],
     metricCandidates: ["mark_price", "open_interest", "funding_rate"],
     metricLabel: "Mark Price ($)",
