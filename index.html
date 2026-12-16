@@ -1,1 +1,662 @@
-<h1>bolgac.github.io</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ByteArch Open Data Archives — bolgac.github.io</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192234;
+      --border: #253149;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101d;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface); }
+    .nav-btn.active {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .hero {
+      background: linear-gradient(180deg, var(--surface) 0%, rgba(18,24,38,0.4) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+    .hero h1 { font-size: 1.75rem; margin-bottom: 8px; }
+    .hero p { color: var(--muted); max-width: 780px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card h2 { font-size: 1.08rem; font-family: var(--mono); color: var(--text); }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      color: #06101d;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.9; color: #06101d; }
+    .detail-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+    .detail-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .detail-title-row h1 { font-family: var(--mono); font-size: 1.45rem; }
+    .detail-desc { color: var(--muted); margin-bottom: 18px; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .info-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .info-box .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .info-box .val { font-family: var(--mono); font-size: 0.92rem; margin-top: 4px; word-break: break-all; }
+    .code-box {
+      background: #080b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .search-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      min-width: 240px;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-ok { background: var(--ok); }
+    .dot-warn { background: var(--warn); }
+    .dot-err { background: var(--err); }
+    .empty-state {
+      padding: 36px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand" onclick="navigate('')">
+        <span class="brand-badge">ByteArch</span>
+        <span>Open Data Archives</span>
+      </div>
+      <nav id="top-nav"></nav>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <footer>
+    Maintained by <a href="https://github.com/bolgac" target="_blank" rel="noopener">@bolgac</a> ·
+    Automated zero-dependency JSON &amp; CSV data pipelines
+  </footer>
+
+  <script>
+    const GITHUB_USER = "bolgac";
+
+    const REPOS = [
+      {
+        slug: "ai-provider-status-latency",
+        title: "AI Provider Status & Latency",
+        cadence: "Every 1 Hour",
+        commitRule: "Change-only (status, incidents, or latency threshold)",
+        summary: "Live health, incident tracking, and HTTP latency archive across OpenAI, Anthropic, Google Gemini, xAI, Mistral, DeepSeek, Groq, and OpenRouter.",
+        sources: "Official Statuspage v2 JSON APIs, Google Cloud incidents JSON, RSS feeds, and unauthenticated reachability probes.",
+        install: "pip install ai-provider-status-latency",
+        datasets: [
+          {
+            key: "status",
+            label: "Live Provider Status",
+            path: "data/status.json",
+            itemsKey: "providers",
+            columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "checked_at"]
+          },
+          {
+            key: "incidents",
+            label: "Incidents",
+            path: "data/incidents.json",
+            itemsKey: "incidents",
+            columns: ["provider", "title", "status", "impact", "started_at", "resolved_at"]
+          }
+        ]
+      },
+      {
+        slug: "ai-llm-pricing-tracker",
+        title: "AI LLM Pricing Tracker",
+        cadence: "Every 12 Hours",
+        commitRule: "Change-only (price or context/output limit updates)",
+        summary: "Normalized per-1M-token input/output API pricing, context windows, and historical price changes across major LLM providers.",
+        sources: "OpenRouter public model catalog & normalized provider pricing metadata.",
+        install: "pip install ai-llm-pricing-tracker",
+        datasets: [
+          {
+            key: "models",
+            label: "LLM Models & Pricing",
+            path: "data/models.json",
+            itemsKey: "models",
+            columns: ["provider", "model_id", "name", "input_price_per_1m", "output_price_per_1m", "context_length", "updated_at"]
+          }
+        ]
+      },
+      {
+        slug: "crypto-funding-rates-archive",
+        title: "Crypto Funding Rates Archive",
+        cadence: "Every 4 Hours",
+        commitRule: "Scheduled 4h snapshot",
+        summary: "Perpetual futures funding rates, open interest, mark prices, volume, Fear & Greed index, and BTC dominance across Binance and Bybit.",
+        sources: "Binance Futures public API, Bybit v5 market API, Alternative.me Fear & Greed, CoinGecko global metrics.",
+        install: "pip install crypto-funding-rates-archive",
+        datasets: [
+          {
+            key: "funding_1h",
+            label: "Funding Snapshot (1h)",
+            path: "data/funding_1h.json",
+            itemsKey: "rates",
+            columns: ["symbol", "exchange", "funding_rate", "annualized_rate", "mark_price", "open_interest", "timestamp"]
+          },
+          {
+            key: "market",
+            label: "Market Sentiment",
+            path: "data/market.json",
+            itemsKey: "markets",
+            columns: null
+          }
+        ]
+      },
+      {
+        slug: "defi-tvl-growth-archive",
+        title: "DeFi TVL & Growth Archive",
+        cadence: "Daily (24h)",
+        commitRule: "Threshold-based daily update",
+        summary: "Total Value Locked (TVL), 1d/7d capital flows, and growth metrics across top blockchain networks and the top 100 DeFi protocols.",
+        sources: "DefiLlama public chains & protocols endpoints.",
+        install: "pip install defi-tvl-growth-archive",
+        datasets: [
+          {
+            key: "chains",
+            label: "Blockchain Chains",
+            path: "data/chains.json",
+            itemsKey: "chains",
+            columns: ["name", "tvl", "change_1d", "change_7d", "tokenSymbol"]
+          },
+          {
+            key: "protocols",
+            label: "Top Protocols",
+            path: "data/protocols.json",
+            itemsKey: "protocols",
+            columns: ["name", "category", "chain", "tvl", "change_1d", "change_7d"]
+          }
+        ]
+      }
+    ];
+
+    const cache = {};
+
+    function rawUrl(repoSlug, path) {
+      return `https://raw.githubusercontent.com/${GITHUB_USER}/${repoSlug}/main/${path}`;
+    }
+
+    function repoUrl(repoSlug) {
+      return `https://github.com/${GITHUB_USER}/${repoSlug}`;
+    }
+
+    function navigate(slug) {
+      window.location.hash = slug ? `#/${slug}` : "#/";
+    }
+
+    function getCurrentSlug() {
+      const hash = window.location.hash.replace(/^#\/?/, "").split("?")[0].trim();
+      return hash;
+    }
+
+    function renderNav(activeSlug) {
+      const nav = document.getElementById("top-nav");
+      const items = [
+        { slug: "", label: "Overview" },
+        ...REPOS.map(r => ({ slug: r.slug, label: r.slug }))
+      ];
+      nav.innerHTML = items.map(item => `
+        <button class="nav-btn ${activeSlug === item.slug ? "active" : ""}" onclick="navigate('${item.slug}')">
+          ${item.label}
+        </button>
+      `).join("");
+    }
+
+    async function fetchDataset(repoSlug, path) {
+      const key = `${repoSlug}:${path}`;
+      if (cache[key]) return cache[key];
+      const res = await fetch(`${rawUrl(repoSlug, path)}?t=${Math.floor(Date.now() / 60000)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} while fetching ${path}`);
+      const json = await res.json();
+      cache[key] = json;
+      return json;
+    }
+
+    function extractRows(payload, preferredKey) {
+      if (Array.isArray(payload)) return payload;
+      if (payload && typeof payload === "object") {
+        if (preferredKey && Array.isArray(payload[preferredKey])) return payload[preferredKey];
+        for (const k of Object.keys(payload)) {
+          if (Array.isArray(payload[k])) return payload[k];
+        }
+        return [payload];
+      }
+      return [];
+    }
+
+    function formatCell(key, val) {
+      if (val === null || val === undefined) return "—";
+      if (typeof val === "boolean") {
+        return val
+          ? `<span class="status-dot dot-ok"></span>true`
+          : `<span class="status-dot dot-err"></span>false`;
+      }
+      if (key === "status") {
+        const s = String(val).toLowerCase();
+        const cls = s === "operational" || s === "resolved" ? "dot-ok"
+          : (s.includes("degraded") || s.includes("minor") || s.includes("investigating") ? "dot-warn" : "dot-err");
+        return `<span class="status-dot ${cls}"></span>${escapeHtml(String(val))}`;
+      }
+      if (typeof val === "number") {
+        return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { maximumFractionDigits: 6 });
+      }
+      if (Array.isArray(val)) return escapeHtml(val.join(", ") || "—");
+      if (typeof val === "object") return escapeHtml(JSON.stringify(val));
+      return escapeHtml(String(val));
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderHome() {
+      const app = document.getElementById("app");
+      app.innerHTML = `
+        <section class="hero">
+          <h1>ByteArch Open Data Archives</h1>
+          <p>
+            Automated, zero-dependency, machine-readable JSON &amp; CSV datasets for AI infrastructure health,
+            LLM API pricing, crypto derivatives funding rates, and DeFi TVL growth.
+          </p>
+        </section>
+        <section class="grid">
+          ${REPOS.map(repo => `
+            <article class="card">
+              <div>
+                <div class="card-top">
+                  <h2>${repo.slug}</h2>
+                  <span class="pill">${repo.cadence}</span>
+                </div>
+                <p style="margin-top:10px;">${repo.summary}</p>
+              </div>
+              <div>
+                <div class="meta-row">
+                  <span>Datasets: ${repo.datasets.length}</span>
+                  <span>Format: JSON / CSV</span>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                  <button class="btn btn-primary" style="flex:1;" onclick="navigate('${repo.slug}')">
+                    Docs &amp; Live Data
+                  </button>
+                  <a class="btn" href="${repoUrl(repo.slug)}" target="_blank" rel="noopener">GitHub</a>
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </section>
+      `;
+    }
+
+    async function renderRepoPage(repo, datasetIndex = 0, query = "") {
+      const app = document.getElementById("app");
+      const activeDs = repo.datasets[datasetIndex] || repo.datasets[0];
+      const jsonRaw = rawUrl(repo.slug, activeDs.path);
+
+      app.innerHTML = `
+        <section class="detail-header">
+          <div class="detail-title-row">
+            <div>
+              <button class="nav-btn" style="padding-left:0; margin-bottom:6px;" onclick="navigate('')">← All Archives</button>
+              <h1>${repo.slug}</h1>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a class="btn" href="${jsonRaw}" target="_blank" rel="noopener">Raw JSON</a>
+              <a class="btn btn-primary" href="${repoUrl(repo.slug)}" target="_blank" rel="noopener">Open on GitHub</a>
+            </div>
+          </div>
+          <p class="detail-desc">${repo.summary}</p>
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="label">Update Cadence</div>
+              <div class="val">${repo.cadence}</div>
+            </div>
+            <div class="info-box">
+              <div class="label">Commit Policy</div>
+              <div class="val">${repo.commitRule}</div>
+            </div>
+            <div class="info-box">
+              <div class="label">Upstream Sources</div>
+              <div class="val">${repo.sources}</div>
+            </div>
+            <div class="info-box">
+              <div class="label">Python CLI</div>
+              <div class="val">${repo.install}</div>
+            </div>
+          </div>
+          <div class="code-box">curl -sL "${jsonRaw}" | head -n 30</div>
+        </section>
+
+        <section>
+          <div class="toolbar">
+            <div class="tabs">
+              ${repo.datasets.map((ds, idx) => `
+                <button class="nav-btn ${idx === datasetIndex ? "active" : ""}"
+                        onclick="switchDataset('${repo.slug}', ${idx})">
+                  ${ds.label} (${ds.path})
+                </button>
+              `).join("")}
+            </div>
+            <input
+              id="filter-box"
+              class="search-input"
+              type="search"
+              placeholder="Filter rows..."
+              value="${escapeHtml(query)}"
+              oninput="filterRows('${repo.slug}', ${datasetIndex}, this.value)"
+            />
+          </div>
+          <div id="dataset-meta" style="color:var(--muted); font-family:var(--mono); font-size:0.8rem; margin-bottom:10px;">
+            Loading live dataset from GitHub...
+          </div>
+          <div class="table-wrap" id="dataset-table">
+            <div class="empty-state">Fetching ${activeDs.path}...</div>
+          </div>
+        </section>
+      `;
+
+      try {
+        const payload = await fetchDataset(repo.slug, activeDs.path);
+        const rows = extractRows(payload, activeDs.itemsKey);
+        const updatedAt = payload.updated_at || payload.checked_at || payload.timestamp || "N/A";
+        window.__currentRows = rows;
+        window.__currentCols = activeDs.columns && activeDs.columns.length
+          ? activeDs.columns.filter(c => rows.some(r => r && c in r))
+          : (rows[0] ? Object.keys(rows[0]) : []);
+        window.__currentUpdated = updatedAt;
+        drawTable(query);
+      } catch (err) {
+        document.getElementById("dataset-meta").textContent = "Failed to load dataset.";
+        document.getElementById("dataset-table").innerHTML = `
+          <div class="empty-state">
+            Could not fetch <strong>${activeDs.path}</strong> (${escapeHtml(err.message)}).<br/>
+            Make sure the repository is public and the file exists on <code>main</code>.
+          </div>
+        `;
+      }
+    }
+
+    function drawTable(query = "") {
+      const rows = window.__currentRows || [];
+      const cols = window.__currentCols || [];
+      const updated = window.__currentUpdated || "N/A";
+      const q = query.trim().toLowerCase();
+
+      const filtered = q
+        ? rows.filter(r => JSON.stringify(r).toLowerCase().includes(q))
+        : rows;
+
+      document.getElementById("dataset-meta").textContent =
+        `Updated: ${updated} · Showing ${filtered.length} of ${rows.length} records`;
+
+      const container = document.getElementById("dataset-table");
+      if (!filtered.length || !cols.length) {
+        container.innerHTML = `<div class="empty-state">No matching records found.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${filtered.slice(0, 200).map(row => `
+              <tr>
+                ${cols.map(c => `<td>${formatCell(c, row[c])}</td>`).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function switchDataset(slug, idx) {
+      const repo = REPOS.find(r => r.slug === slug);
+      if (repo) renderRepoPage(repo, idx, "");
+    }
+
+    function filterRows(_slug, _idx, val) {
+      drawTable(val);
+    }
+
+    function router() {
+      const slug = getCurrentSlug();
+      const repo = REPOS.find(r => r.slug === slug);
+      renderNav(repo ? repo.slug : "");
+      if (repo) {
+        renderRepoPage(repo, 0, "");
+      } else {
+        renderHome();
+      }
+    }
+
+    window.addEventListener("hashchange", router);
+    router();
+  </script>
+</body>
+</html>
