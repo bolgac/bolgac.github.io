@@ -12,8 +12,8 @@ const REPOS = [
     csvPath: "data/models.csv",
     itemsKey: "models",
     columns: ["provider", "model_id", "name", "input_price_per_1m", "output_price_per_1m", "context_length"],
-    metricKey: "input_price_per_1m",
-    metricLabel: "Input Price ($ / 1M tokens)",
+    metricCandidates: ["input_price_per_1m", "prompt_price_per_1m", "input_price", "price_per_1m", "output_price_per_1m"],
+    metricLabel: "Price ($ / 1M tokens)",
     labelKey: "name",
     secondaryLabelKey: "provider",
     showCheapestTop5: true
@@ -29,7 +29,7 @@ const REPOS = [
     csvPath: "data/status.csv",
     itemsKey: "providers",
     columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "checked_at"],
-    metricKey: "latency_ms",
+    metricCandidates: ["latency_ms", "response_time_ms", "incident_count"],
     metricLabel: "Latency (ms)",
     labelKey: "name",
     secondaryLabelKey: "status",
@@ -46,7 +46,7 @@ const REPOS = [
     csvPath: "data/funding_1h.csv",
     itemsKey: "rates",
     columns: ["symbol", "exchange", "funding_rate", "mark_price", "open_interest", "timestamp"],
-    metricKey: "mark_price",
+    metricCandidates: ["mark_price", "open_interest", "funding_rate"],
     metricLabel: "Mark Price ($)",
     labelKey: "symbol",
     secondaryLabelKey: "exchange",
@@ -63,7 +63,7 @@ const REPOS = [
     csvPath: "data/chains.csv",
     itemsKey: "chains",
     columns: ["name", "tvl", "change_1d", "change_7d", "tokenSymbol"],
-    metricKey: "tvl",
+    metricCandidates: ["tvl", "change_7d", "change_1d"],
     metricLabel: "TVL ($)",
     labelKey: "name",
     secondaryLabelKey: "tokenSymbol",
@@ -80,7 +80,8 @@ const state = {
   rows: [],
   columns: [],
   updatedAt: "—",
-  selectedRowId: null
+  selectedRowId: null,
+  activeMetricKey: null
 };
 
 function rawUrl(slug, path) {
@@ -97,6 +98,31 @@ function esc(v) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function toNum(v) {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim() !== "") {
+    const cleaned = v.replace(/[$,%\s]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function detectMetricKey(repo, rows) {
+  if (state.activeMetricKey) return state.activeMetricKey;
+  for (const cand of repo.metricCandidates || []) {
+    if (rows.some((r) => toNum(r?.[cand]) !== null)) {
+      return cand;
+    }
+  }
+  if (rows[0]) {
+    for (const key of Object.keys(rows[0])) {
+      if (toNum(rows[0][key]) !== null) return key;
+    }
+  }
+  return repo.metricCandidates?.[0] || "value";
 }
 
 function toast(msg) {
@@ -135,7 +161,15 @@ function extractRows(payload, key) {
 }
 
 function rowId(row, idx) {
-  return row.model_id || row.provider || row.symbol || row.name || String(idx);
+  return String(row.model_id || row.id || row.provider || row.symbol || row.name || idx);
+}
+
+function fmtMetric(metricKey, val) {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  if (metricKey.includes("price")) return `$${val.toFixed(4)}`;
+  if (metricKey === "tvl" || metricKey === "mark_price") return `$${val.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (metricKey.includes("change_") || metricKey.includes("rate")) return `${val > 0 ? "+" : ""}${val.toFixed(2)}`;
+  return val.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
 function fmtCell(col, val) {
@@ -148,11 +182,12 @@ function fmtCell(col, val) {
     const cls = s === "operational" ? "dot-ok" : s.includes("degraded") ? "dot-warn" : "dot-err";
     return `<span class="dot ${cls}"></span>${esc(val)}`;
   }
-  if (typeof val === "number") {
-    if (col.includes("price")) return `$${val.toFixed(4)}`;
-    if (col === "tvl") return `$${Math.round(val).toLocaleString("en-US")}`;
-    if (col.includes("change_")) return `${val > 0 ? "+" : ""}${val.toFixed(2)}%`;
-    return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  const num = toNum(val);
+  if (num !== null && typeof val !== "boolean") {
+    if (col.includes("price")) return `$${num.toFixed(4)}`;
+    if (col === "tvl") return `$${Math.round(num).toLocaleString("en-US")}`;
+    if (col.includes("change_")) return `${num > 0 ? "+" : ""}${num.toFixed(2)}%`;
+    return Number.isInteger(num) ? num.toLocaleString("en-US") : num.toLocaleString("en-US", { maximumFractionDigits: 4 });
   }
   if (Array.isArray(val)) return esc(val.join(", ") || "—");
   return esc(val);
@@ -236,69 +271,70 @@ async function renderHome() {
   if (rowsEl) rowsEl.textContent = total.toLocaleString("en-US");
 }
 
-function getCheapest5(rows) {
+function getCheapest5(rows, metricKey) {
   return [...rows]
-    .filter((r) => typeof r.input_price_per_1m === "number" && r.input_price_per_1m >= 0)
-    .sort((a, b) => a.input_price_per_1m - b.input_price_per_1m)
-    .slice(0, 5);
+    .map((r, idx) => ({ row: r, idx, val: toNum(r?.[metricKey]) }))
+    .filter((x) => x.val !== null && x.val >= 0)
+    .sort((a, b) => a.val - b.val)
+    .slice(0, 5)
+    .map((x) => x.row);
 }
 
-function buildComparisonSvg(repo, rows, selectedId) {
-  const mKey = repo.metricKey;
-  const numericRows = rows
-    .map((r, idx) => ({ r, id: rowId(r, idx), val: Number(r[mKey]) }))
-    .filter((x) => Number.isFinite(x.val) && x.val > 0);
+function buildBarChartHtml(repo, rows, selectedId, metricKey) {
+  const scored = rows
+    .map((r, idx) => ({ r, id: rowId(r, idx), val: toNum(r?.[metricKey]) }))
+    .filter((x) => x.val !== null);
 
-  if (!numericRows.length) {
-    return `<div class="empty">No numeric data available for comparison chart.</div>`;
+  if (!scored.length) {
+    return `<div class="empty">No numeric values found for <code>${esc(metricKey)}</code>.</div>`;
   }
 
-  const chosen = numericRows.find((x) => x.id === selectedId) || [...numericRows].sort((a, b) => a.val - b.val)[0];
-  const chosenProvider = chosen.r[repo.secondaryLabelKey];
+  const chosen =
+    scored.find((x) => x.id === selectedId) ||
+    [...scored].sort((a, b) => a.val - b.val)[0];
 
-  // Compare selected item + peers (either same provider or top/cheapest peers)
-  const peers = numericRows
+  const chosenSec = chosen.r?.[repo.secondaryLabelKey];
+  const peers = scored
     .filter((x) => x.id !== chosen.id)
     .sort((a, b) => {
-      const aSame = chosenProvider && a.r[repo.secondaryLabelKey] === chosenProvider ? 0 : 1;
-      const bSame = chosenProvider && b.r[repo.secondaryLabelKey] === chosenProvider ? 0 : 1;
+      const aSame = chosenSec && a.r?.[repo.secondaryLabelKey] === chosenSec ? 0 : 1;
+      const bSame = chosenSec && b.r?.[repo.secondaryLabelKey] === chosenSec ? 0 : 1;
       if (aSame !== bSame) return aSame - bSame;
       return Math.abs(a.val - chosen.val) - Math.abs(b.val - chosen.val);
     })
     .slice(0, 5);
 
   const items = [chosen, ...peers];
-  const maxVal = Math.max(...items.map((x) => x.val), 1);
-
-  const rowH = 34;
-  const height = items.length * rowH + 12;
-  const width = 560;
-  const labelW = 175;
-  const barMaxW = width - labelW - 95;
-
-  const bars = items
-    .map((item, i) => {
-      const y = i * rowH + 6;
-      const barW = Math.max(4, Math.round((item.val / maxVal) * barMaxW));
-      const isSelected = item.id === chosen.id;
-      const fill = isSelected ? "#60a5fa" : "#334155";
-      const labelText = String(item.r[repo.labelKey] || item.id).slice(0, 24);
-      const valText = mKey.includes("price") ? `$${item.val.toFixed(4)}` : item.val.toLocaleString("en-US", { maximumFractionDigits: 2 });
-
-      return `
-        <g transform="translate(0, ${y})">
-          <text x="0" y="16" fill="${isSelected ? "#eef2f7" : "#94a3b8"}" font-size="11" font-family="monospace">${esc(labelText)}</text>
-          <rect x="${labelW}" y="4" width="${barW}" height="18" rx="4" fill="${fill}" />
-          <text x="${labelW + barW + 8}" y="17" fill="#cbd5e1" font-size="11" font-family="monospace">${esc(valText)}</text>
-        </g>
-      `;
-    })
-    .join("");
+  const maxAbs = Math.max(...items.map((x) => Math.abs(x.val)), 0.0001);
 
   return `
-    <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Comparison chart">
-      ${bars}
-    </svg>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      ${items
+        .map((item) => {
+          const pct = Math.max(3, Math.min(100, Math.round((Math.abs(item.val) / maxAbs) * 100)));
+          const isSelected = item.id === chosen.id;
+          const label = String(item.r?.[repo.labelKey] || item.r?.model_id || item.r?.provider || item.id);
+          const sub = item.r?.[repo.secondaryLabelKey] ? ` · ${item.r[repo.secondaryLabelKey]}` : "";
+          const barColor = isSelected ? "var(--accent)" : "#3b4d6b";
+
+          return `
+            <div onclick="selectRow('${esc(item.id)}')" style="cursor:pointer;">
+              <div style="display:flex; justify-content:space-between; gap:8px; font-size:0.78rem; margin-bottom:4px;">
+                <span style="color:${isSelected ? "var(--text)" : "var(--muted)"}; font-family:var(--mono); font-weight:${isSelected ? "600" : "400"}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                  ${esc(label)}<span style="color:var(--subtle);">${esc(sub)}</span>
+                </span>
+                <span style="font-family:var(--mono); color:${isSelected ? "var(--accent)" : "var(--text)"}; white-space:nowrap;">
+                  ${esc(fmtMetric(metricKey, item.val))}
+                </span>
+              </div>
+              <div style="height:10px; background:var(--bg); border:1px solid var(--border); border-radius:999px; overflow:hidden;">
+                <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:999px; transition:width 0.2s ease;"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
   `;
 }
 
@@ -306,27 +342,33 @@ function renderInsights(repo) {
   const wrap = document.getElementById("insights-area");
   if (!wrap) return;
 
-  const cheapest5 = repo.showCheapestTop5 ? getCheapest5(state.rows) : [];
-  const chosenItem =
-    state.rows.map((r, i) => ({ r, id: rowId(r, i) })).find((x) => x.id === state.selectedRowId)?.r ||
-    (cheapest5[0] || state.rows[0]);
+  const metricKey = detectMetricKey(repo, state.rows);
+  const cheapest5 = repo.showCheapestTop5 ? getCheapest5(state.rows, metricKey) : [];
 
-  const focusName = chosenItem ? (chosenItem[repo.labelKey] || chosenItem.model_id || chosenItem.provider || "") : "—";
+  const chosenEntry =
+    state.rows.map((r, i) => ({ r, id: rowId(r, i) })).find((x) => x.id === state.selectedRowId) ||
+    (cheapest5[0] ? { r: cheapest5[0], id: rowId(cheapest5[0], 0) } : null) ||
+    (state.rows[0] ? { r: state.rows[0], id: rowId(state.rows[0], 0) } : null);
+
+  if (chosenEntry && !state.selectedRowId) {
+    state.selectedRowId = chosenEntry.id;
+  }
+
+  const focusName = chosenEntry?.r?.[repo.labelKey] || chosenEntry?.r?.model_id || chosenEntry?.r?.provider || "—";
 
   const leftPanel = repo.showCheapestTop5
     ? `
       <div class="panel">
         <div class="panel-header">
-          <span class="panel-title">Cheapest 5 Models (Input / 1M)</span>
-          <span class="panel-sub">Click row to compare</span>
+          <span class="panel-title">Cheapest 5 Models</span>
+          <span class="panel-sub">${esc(metricKey)}</span>
         </div>
         <table class="mini-table">
           <thead>
             <tr>
               <th>Model</th>
               <th>Provider</th>
-              <th>Input</th>
-              <th>Output</th>
+              <th>Price</th>
             </tr>
           </thead>
           <tbody>
@@ -334,12 +376,12 @@ function renderInsights(repo) {
               .map((m, idx) => {
                 const id = rowId(m, idx);
                 const sel = id === state.selectedRowId ? "selected" : "";
+                const pVal = toNum(m?.[metricKey]);
                 return `
                   <tr class="${sel}" onclick="selectRow('${esc(id)}')">
-                    <td>${esc(String(m.name || m.model_id || "").slice(0, 26))}</td>
+                    <td style="font-family:var(--mono);">${esc(String(m.name || m.model_id || "").slice(0, 24))}</td>
                     <td>${esc(m.provider || "—")}</td>
-                    <td>$${Number(m.input_price_per_1m).toFixed(4)}</td>
-                    <td>${typeof m.output_price_per_1m === "number" ? "$" + m.output_price_per_1m.toFixed(4) : "—"}</td>
+                    <td style="font-family:var(--mono);">${esc(fmtMetric(metricKey, pVal))}</td>
                   </tr>
                 `;
               })
@@ -351,14 +393,14 @@ function renderInsights(repo) {
     : `
       <div class="panel">
         <div class="panel-header">
-          <span class="panel-title">Selected Record</span>
-          <span class="panel-sub">${esc(repo.rule)}</span>
+          <span class="panel-title">Selected Comparison</span>
+          <span class="panel-sub">${esc(metricKey)}</span>
         </div>
-        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">
-          Click any row in the dataset table below to compare <strong>${esc(repo.metricLabel)}</strong> against nearby entries.
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+          Click any row in the main table below to compare that item against peers on <strong>${esc(metricKey)}</strong>.
         </p>
         <div class="meta-cell">
-          <div class="k">Focused Item</div>
+          <div class="k">Active Item</div>
           <div class="v" style="font-family:var(--mono);">${esc(focusName)}</div>
         </div>
       </div>
@@ -369,10 +411,10 @@ function renderInsights(repo) {
       ${leftPanel}
       <div class="panel">
         <div class="panel-header">
-          <span class="panel-title">${esc(repo.metricLabel)} Comparison</span>
-          <span class="panel-sub">Focus: ${esc(String(focusName).slice(0, 22))}</span>
+          <span class="panel-title">Comparison Chart (${esc(metricKey)})</span>
+          <span class="panel-sub">${esc(String(focusName).slice(0, 24))}</span>
         </div>
-        ${buildComparisonSvg(repo, state.rows, state.selectedRowId)}
+        ${buildBarChartHtml(repo, state.rows, state.selectedRowId, metricKey)}
       </div>
     </div>
   `;
@@ -395,12 +437,16 @@ function renderMainTable(repo) {
       if (va === vb) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
-      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+      const na = toNum(va);
+      const nb = toNum(vb);
+      if (na !== null && nb !== null) return (na - nb) * dir;
       return String(va).localeCompare(String(vb)) * dir;
     });
   }
 
-  meta.textContent = `Updated: ${state.updatedAt} · ${list.length} / ${state.rows.length} rows`;
+  if (meta) {
+    meta.textContent = `Updated: ${state.updatedAt} · ${list.length} / ${state.rows.length} rows`;
+  }
 
   if (!list.length || !state.columns.length) {
     wrap.innerHTML = `<div class="empty">No matching rows.</div>`;
@@ -492,8 +538,9 @@ print(data.get("updated_at"), len(data.get("${repo.itemsKey}", [])))</pre>
     state.columns = repo.columns.filter((c) => rows.some((r) => r && c in r));
     if (!state.columns.length && rows[0]) state.columns = Object.keys(rows[0]).slice(0, 7);
 
+    const metricKey = detectMetricKey(repo, rows);
     if (!state.selectedRowId && rows.length) {
-      const defaultItem = repo.showCheapestTop5 ? getCheapest5(rows)[0] || rows[0] : rows[0];
+      const defaultItem = repo.showCheapestTop5 ? getCheapest5(rows, metricKey)[0] || rows[0] : rows[0];
       state.selectedRowId = rowId(defaultItem, 0);
     }
 
@@ -536,6 +583,7 @@ function route() {
   state.sortKey = null;
   state.sortAsc = true;
   state.selectedRowId = null;
+  state.activeMetricKey = null;
 
   renderNav();
   if (repo) renderRepo(repo);
