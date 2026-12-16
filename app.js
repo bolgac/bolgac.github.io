@@ -23,31 +23,31 @@ const REPOS = [
     title: "AI Provider Status & Latency",
     cadence: "Every 1h",
     rule: "Diff-only updates",
-    summary: "Live health status, incident feed, and HTTP response latency for AI providers.",
+    summary: "Live health status, active incidents, and real endpoint latency for 8 major AI/LLM providers.",
     sources: "Statuspage v2 JSON, Google Cloud incidents, RSS feeds, reachability probes",
     jsonPath: "data/status.json",
     csvPath: "data/status.csv",
     itemsKey: "providers",
-    columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "checked_at"],
-    metricCandidates: ["latency_ms", "response_time_ms", "incident_count"],
+    columns: ["provider", "name", "status", "is_available", "latency_ms", "incident_count", "active_incident_title", "checked_at"],
+    metricCandidates: ["latency_ms", "incident_count"],
     metricLabel: "Latency (ms)",
     labelKey: "name",
     secondaryLabelKey: "status",
     showCheapestTop5: false
   },
-{
+  {
     slug: "crypto-funding-rates-archive",
     title: "Crypto Funding Rates Archive",
     cadence: "Every 4h",
     rule: "Scheduled snapshot",
-    summary: "Perpetual funding rates, open interest, mark prices, and market sentiment.",
+    summary: "Perpetual funding rates, open interest, mark prices, and market sentiment across 13 assets.",
     sources: "Binance Futures, Bybit v5, Fear & Greed, CoinGecko",
     jsonPath: "data/market.json",
     csvPath: "data/market.csv",
-    itemsKey: "markets",
-    columns: ["symbol", "exchange", "funding_rate", "mark_price", "open_interest", "timestamp"],
-    metricCandidates: ["mark_price", "open_interest", "funding_rate"],
-    metricLabel: "Mark Price ($)",
+    itemsKey: "records",
+    columns: ["symbol", "exchange", "granularity", "funding_rate_8h_pct", "mark_price", "open_interest", "timestamp"],
+    metricCandidates: ["open_interest", "mark_price", "funding_rate_8h_pct"],
+    metricLabel: "Open Interest ($)",
     labelKey: "symbol",
     secondaryLabelKey: "exchange",
     showCheapestTop5: false
@@ -98,6 +98,10 @@ function esc(v) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function jsArg(v) {
+  return esc(JSON.stringify(String(v)));
 }
 
 function toNum(v) {
@@ -161,14 +165,33 @@ function extractRows(payload, key) {
 }
 
 function rowId(row, idx) {
-  return String(row.model_id || row.id || row.provider || row.symbol || row.name || idx);
+  if (!row || typeof row !== "object") return String(idx);
+  if (row.model_id) return String(row.model_id);
+  if (row.id) return String(row.id);
+  if (row.provider && row.name) return `${row.provider}:${row.name}`;
+  if (row.provider) return String(row.provider);
+  if (row.symbol) {
+    return [row.symbol, row.exchange, row.granularity].filter(Boolean).join(":");
+  }
+  if (row.name) return String(row.name);
+  return String(idx);
 }
 
 function fmtMetric(metricKey, val) {
   if (val === null || val === undefined || !Number.isFinite(val)) return "—";
   if (metricKey.includes("price")) return `$${val.toFixed(4)}`;
-  if (metricKey === "tvl" || metricKey === "mark_price") return `$${val.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-  if (metricKey.includes("change_") || metricKey.includes("rate")) return `${val > 0 ? "+" : ""}${val.toFixed(2)}`;
+  if (["tvl", "mark_price", "open_interest", "volume_24h_usd"].includes(metricKey)) {
+    return `$${val.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  }
+  if (metricKey.includes("latency")) return `${val.toFixed(2)} ms`;
+  if (metricKey.endsWith("funding_rate_8h_pct")) return `${val.toFixed(4)}%`;
+  if (metricKey.includes("funding_rate")) return val.toFixed(6);
+  if (metricKey.includes("change_")) {
+    return `${val > 0 ? "+" : ""}${val.toFixed(2)}%`;
+  }
+  if (metricKey.includes("incident_count") || metricKey.includes("context_length")) {
+    return Math.round(val).toLocaleString("en-US");
+  }
   return val.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
@@ -179,15 +202,25 @@ function fmtCell(col, val) {
   }
   if (col === "status") {
     const s = String(val).toLowerCase();
-    const cls = s === "operational" ? "dot-ok" : s.includes("degraded") ? "dot-warn" : "dot-err";
+    let cls = "dot-err";
+    if (s === "operational") cls = "dot-ok";
+    else if (s === "degraded_performance" || s === "maintenance") cls = "dot-warn";
+    else if (s === "unknown") cls = "dot-muted";
     return `<span class="dot ${cls}"></span>${esc(val)}`;
   }
   const num = toNum(val);
-  if (num !== null && typeof val !== "boolean") {
-    if (col.includes("price")) return `$${num.toFixed(4)}`;
-    if (col === "tvl") return `$${Math.round(num).toLocaleString("en-US")}`;
+  if (num !== null) {
+    if (col.includes("price") && col.includes("_per_1m")) return `$${num.toFixed(4)}`;
+    if (["tvl", "mark_price", "open_interest", "volume_24h_usd"].includes(col)) {
+      return `$${num.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+    }
     if (col.includes("change_")) return `${num > 0 ? "+" : ""}${num.toFixed(2)}%`;
-    return Number.isInteger(num) ? num.toLocaleString("en-US") : num.toLocaleString("en-US", { maximumFractionDigits: 4 });
+    if (col === "funding_rate_8h_pct") return `${num.toFixed(4)}%`;
+    if (col === "latency_ms") return `${num.toFixed(2)} ms`;
+    if (col === "btc_dominance") return `${num.toFixed(2)}%`;
+    return Number.isInteger(num)
+      ? num.toLocaleString("en-US")
+      : num.toLocaleString("en-US", { maximumFractionDigits: 4 });
   }
   if (Array.isArray(val)) return esc(val.join(", ") || "—");
   return esc(val);
@@ -240,7 +273,10 @@ async function renderHome() {
           </div>
           <div class="card-foot">
             <span id="meta-${r.slug}">Loading...</span>
-            <a class="btn btn-primary btn-sm" href="#/${r.slug}">Explore</a>
+            <div class="actions">
+              <a class="btn btn-sm btn-outline" href="${ghUrl(r.slug)}" target="_blank" rel="noopener">GitHub</a>
+              <a class="btn btn-primary btn-sm" href="#/${r.slug}">Explore</a>
+            </div>
           </div>
         </article>
       `
@@ -258,12 +294,16 @@ async function renderHome() {
         total += rows.length;
         if (el) el.textContent = `${rows.length} records`;
         if (r.slug === "ai-provider-status-latency") {
-          const ok = rows.filter((x) => x.status === "operational").length;
+          const ok = rows.filter((x) => String(x.status || "").toLowerCase() === "operational").length;
           const aiEl = document.getElementById("kpi-ai");
           if (aiEl) aiEl.textContent = `${ok}/${rows.length} OK`;
         }
       } catch {
         if (el) el.textContent = "Pending";
+        if (r.slug === "ai-provider-status-latency") {
+          const aiEl = document.getElementById("kpi-ai");
+          if (aiEl) aiEl.textContent = "n/a";
+        }
       }
     })
   );
@@ -273,7 +313,7 @@ async function renderHome() {
 
 function getCheapest5(rows, metricKey) {
   return [...rows]
-    .map((r, idx) => ({ row: r, idx, val: toNum(r?.[metricKey]) }))
+    .map((r) => ({ row: r, val: toNum(r?.[metricKey]) }))
     .filter((x) => x.val !== null && x.val >= 0)
     .sort((a, b) => a.val - b.val)
     .slice(0, 5)
@@ -291,7 +331,7 @@ function buildBarChartHtml(repo, rows, selectedId, metricKey) {
 
   const chosen =
     scored.find((x) => x.id === selectedId) ||
-    [...scored].sort((a, b) => a.val - b.val)[0];
+    [...scored].sort((a, b) => Math.abs(a.val) - Math.abs(b.val))[0];
 
   const chosenSec = chosen.r?.[repo.secondaryLabelKey];
   const peers = scored
@@ -313,12 +353,19 @@ function buildBarChartHtml(repo, rows, selectedId, metricKey) {
         .map((item) => {
           const pct = Math.max(3, Math.min(100, Math.round((Math.abs(item.val) / maxAbs) * 100)));
           const isSelected = item.id === chosen.id;
-          const label = String(item.r?.[repo.labelKey] || item.r?.model_id || item.r?.provider || item.id);
-          const sub = item.r?.[repo.secondaryLabelKey] ? ` · ${item.r[repo.secondaryLabelKey]}` : "";
+          const label = String(
+            item.r?.[repo.labelKey] || item.r?.model_id || item.r?.provider || item.r?.symbol || item.id
+          );
+          const subParts = [];
+          if (repo.secondaryLabelKey && item.r?.[repo.secondaryLabelKey]) {
+            subParts.push(item.r[repo.secondaryLabelKey]);
+          }
+          if (item.r?.granularity) subParts.push(item.r.granularity);
+          const sub = subParts.length ? ` · ${subParts.join(" · ")}` : "";
           const barColor = isSelected ? "var(--accent)" : "#3b4d6b";
 
           return `
-            <div onclick="selectRow('${esc(item.id)}')" style="cursor:pointer;">
+            <div onclick="selectRow(${jsArg(item.id)})" style="cursor:pointer;">
               <div style="display:flex; justify-content:space-between; gap:8px; font-size:0.78rem; margin-bottom:4px;">
                 <span style="color:${isSelected ? "var(--text)" : "var(--muted)"}; font-family:var(--mono); font-weight:${isSelected ? "600" : "400"}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                   ${esc(label)}<span style="color:var(--subtle);">${esc(sub)}</span>
@@ -344,17 +391,25 @@ function renderInsights(repo) {
 
   const metricKey = detectMetricKey(repo, state.rows);
   const cheapest5 = repo.showCheapestTop5 ? getCheapest5(state.rows, metricKey) : [];
+  const entries = state.rows.map((r, i) => ({ r, id: rowId(r, i) }));
 
   const chosenEntry =
-    state.rows.map((r, i) => ({ r, id: rowId(r, i) })).find((x) => x.id === state.selectedRowId) ||
+    entries.find((x) => x.id === state.selectedRowId) ||
     (cheapest5[0] ? { r: cheapest5[0], id: rowId(cheapest5[0], 0) } : null) ||
-    (state.rows[0] ? { r: state.rows[0], id: rowId(state.rows[0], 0) } : null);
+    entries[0] ||
+    null;
 
   if (chosenEntry && !state.selectedRowId) {
     state.selectedRowId = chosenEntry.id;
   }
 
-  const focusName = chosenEntry?.r?.[repo.labelKey] || chosenEntry?.r?.model_id || chosenEntry?.r?.provider || "—";
+  const focusName =
+    chosenEntry?.r?.[repo.labelKey] ||
+    chosenEntry?.r?.model_id ||
+    chosenEntry?.r?.provider ||
+    chosenEntry?.r?.symbol ||
+    "—";
+  const chosenVal = chosenEntry ? toNum(chosenEntry.r?.[metricKey]) : null;
 
   const leftPanel = repo.showCheapestTop5
     ? `
@@ -373,12 +428,12 @@ function renderInsights(repo) {
           </thead>
           <tbody>
             ${cheapest5
-              .map((m, idx) => {
-                const id = rowId(m, idx);
+              .map((m) => {
+                const id = rowId(m, 0);
                 const sel = id === state.selectedRowId ? "selected" : "";
                 const pVal = toNum(m?.[metricKey]);
                 return `
-                  <tr class="${sel}" onclick="selectRow('${esc(id)}')">
+                  <tr class="${sel}" onclick="selectRow(${jsArg(id)})">
                     <td style="font-family:var(--mono);">${esc(String(m.name || m.model_id || "").slice(0, 24))}</td>
                     <td>${esc(m.provider || "—")}</td>
                     <td style="font-family:var(--mono);">${esc(fmtMetric(metricKey, pVal))}</td>
@@ -399,9 +454,15 @@ function renderInsights(repo) {
         <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
           Click any row in the main table below to compare that item against peers on <strong>${esc(metricKey)}</strong>.
         </p>
-        <div class="meta-cell">
-          <div class="k">Active Item</div>
-          <div class="v" style="font-family:var(--mono);">${esc(focusName)}</div>
+        <div class="meta-strip" style="grid-template-columns:1fr;">
+          <div class="meta-cell">
+            <div class="k">Active Item</div>
+            <div class="v" style="font-family:var(--mono);">${esc(focusName)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="k">${esc(metricKey)}</div>
+            <div class="v" style="font-family:var(--mono);">${esc(fmtMetric(metricKey, chosenVal))}</div>
+          </div>
         </div>
       </div>
     `;
@@ -460,7 +521,7 @@ function renderMainTable(repo) {
           ${state.columns
             .map((c) => {
               const mark = state.sortKey === c ? (state.sortAsc ? " ↑" : " ↓") : "";
-              return `<th onclick="sortBy('${esc(c)}')">${esc(c)}${mark}</th>`;
+              return `<th onclick="sortBy(${jsArg(c)})">${esc(c)}${mark}</th>`;
             })
             .join("")}
         </tr>
@@ -472,7 +533,7 @@ function renderMainTable(repo) {
             const id = rowId(row, i);
             const sel = id === state.selectedRowId ? "selected" : "";
             return `
-              <tr class="${sel}" onclick="selectRow('${esc(id)}')">
+              <tr class="${sel}" onclick="selectRow(${jsArg(id)})">
                 ${state.columns.map((c) => `<td>${fmtCell(c, row[c])}</td>`).join("")}
               </tr>
             `;
@@ -492,9 +553,12 @@ async function renderRepo(repo) {
     <section class="detail-head">
       <a class="back" href="#/">← All archives</a>
       <div class="title-bar">
-        <h1>${esc(repo.slug)}</h1>
+        <div>
+          <h1>${esc(repo.title || repo.slug)}</h1>
+          <div class="repo-slug">${esc(repo.slug)}</div>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="copyVal('${jsonLink}', 'JSON URL copied')">Copy JSON URL</button>
+          <button class="btn btn-sm" onclick="copyVal(${jsArg(jsonLink)}, 'JSON URL copied')">Copy JSON URL</button>
           <a class="btn btn-sm" href="${jsonLink}" target="_blank" rel="noopener">Raw JSON</a>
           <a class="btn btn-sm" href="${csvLink}" target="_blank" rel="noopener">Raw CSV</a>
           <a class="btn btn-primary btn-sm" href="${ghUrl(repo.slug)}" target="_blank" rel="noopener">GitHub</a>
@@ -522,11 +586,11 @@ async function renderRepo(repo) {
     <section class="panel" style="margin-top:18px;">
       <div class="panel-header">
         <span class="panel-title">Quick Fetch (Python)</span>
-        <button class="btn btn-sm" onclick="copyVal('curl -sL ${jsonLink}', 'cURL copied')">Copy cURL</button>
+        <button class="btn btn-sm" onclick="copyVal(${jsArg("curl -sL " + jsonLink)}, 'cURL copied')">Copy cURL</button>
       </div>
       <pre class="snippet">import json, urllib.request
-data = json.loads(urllib.request.urlopen("${jsonLink}", timeout=15).read().decode())
-print(data.get("updated_at"), len(data.get("${repo.itemsKey}", [])))</pre>
+data = json.loads(urllib.request.urlopen("${esc(jsonLink)}", timeout=15).read().decode())
+print(data.get("updated_at"), len(data.get("${esc(repo.itemsKey)}", [])))</pre>
     </section>
   `;
 
@@ -534,7 +598,8 @@ print(data.get("updated_at"), len(data.get("${repo.itemsKey}", [])))</pre>
     const payload = await fetchJson(repo.slug, repo.jsonPath);
     const rows = extractRows(payload, repo.itemsKey);
     state.rows = rows;
-    state.updatedAt = payload.updated_at || payload.checked_at || payload.timestamp || "N/A";
+    state.updatedAt =
+      payload.updated_at || payload.checked_at || payload.generated_at || payload.timestamp || "N/A";
     state.columns = repo.columns.filter((c) => rows.some((r) => r && c in r));
     if (!state.columns.length && rows[0]) state.columns = Object.keys(rows[0]).slice(0, 7);
 
