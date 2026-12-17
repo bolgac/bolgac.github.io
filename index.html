@@ -6,7 +6,12 @@
   <meta name="description" content="ByteArch Open Data — live JSON/CSV archives for AI provider status & latency, LLM pricing, crypto funding rates, and DeFi TVL." />
   <meta name="theme-color" content="#080a0e" />
   <title>ByteArch — Open Data Observatory</title>
-  <link rel="stylesheet" href="styles.css" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/views.css" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -26,8 +31,7 @@
       <nav class="nav" id="top-nav"></nav>
       <div class="topbar-actions">
         <span class="live-pill" title="Feeds refresh automatically">
-          <span class="live-dot"></span>
-          Live
+          <span class="live-dot"></span>Live
         </span>
         <a class="btn btn-ghost btn-sm" href="https://github.com/bolgac" target="_blank" rel="noopener">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 015.74 0c2.18-1.49 3.14-1.18 3.14-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.7 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0023.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
@@ -67,6 +71,6 @@
   </aside>
 
   <div class="toast" id="toast"></div>
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
