@@ -10,8 +10,7 @@ export async function renderOverview(app) {
         <div>
           <div class="hero-kicker">Automated Open Data</div>
           <h1>Live infrastructure &amp; market data, <em>normalized and versioned</em>.</h1>
-          <p>${REPOS.length} independent archives — AI provider health, LLM pricing, crypto funding rates, and DeFi liquidity — refreshed on schedule and published as raw JSON &amp; CSV you can fetch from anywhere.</p>
-        </div>
+          <p>${REPOS.length} independent archives — AI provider health, cloud status, LLM pricing, crypto funding rates, and DeFi liquidity — refreshed on schedule and published as raw JSON &amp; CSV you can fetch from anywhere.</p>        </div>
         <div class="hero-side">
           <div class="hero-stat"><div class="k">Archives</div><div class="v">${REPOS.length}</div><div class="s">Independent pipelines</div></div>
           <div class="hero-stat"><div class="k">AI Providers</div><div class="v" id="hs-ai">…</div><div class="s">operational / total</div></div>
