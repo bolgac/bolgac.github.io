@@ -5,6 +5,7 @@ import { state, resetTableState } from "../core/state.js";
 
 export const config = {
   slug: "defi-tvl-growth-archive",
+  navLabel: "DeFi TVL",
   title: "DeFi TVL & Growth Archive",
   eyebrow: "On-chain Liquidity",
   accent: "violet",

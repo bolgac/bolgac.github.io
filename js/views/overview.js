@@ -15,6 +15,7 @@ export async function renderOverview(app) {
         <div class="hero-side">
           <div class="hero-stat"><div class="k">Archives</div><div class="v">${REPOS.length}</div><div class="s">Independent pipelines</div></div>
           <div class="hero-stat"><div class="k">AI Providers</div><div class="v" id="hs-ai">…</div><div class="s">operational / total</div></div>
+          <div class="hero-stat"><div class="k">Cloud Providers</div><div class="v" id="hs-cloud">…</div><div class="s">operational / total</div></div>
           <div class="hero-stat"><div class="k">LLM Models</div><div class="v" id="hs-models">…</div><div class="s">priced per 1M tokens</div></div>
           <div class="hero-stat"><div class="k">DeFi TVL</div><div class="v" id="hs-tvl">…</div><div class="s">across tracked chains</div></div>
         </div>

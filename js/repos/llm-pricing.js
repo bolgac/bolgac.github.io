@@ -5,6 +5,7 @@ import { state } from "../core/state.js";
 
 export const config = {
   slug: "ai-llm-pricing-tracker",
+  navLabel: "LLM Pricing",
   title: "AI LLM Pricing Tracker",
   eyebrow: "LLM Economics",
   accent: "sky",

@@ -6,6 +6,7 @@ import { state } from "../core/state.js";
 
 export const config = {
   slug: "ai-provider-status-latency",
+  navLabel: "AI Status",
   title: "AI Provider Status & Latency",
   eyebrow: "Infrastructure Health",
   accent: "mint",

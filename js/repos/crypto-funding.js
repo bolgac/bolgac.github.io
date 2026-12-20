@@ -5,6 +5,7 @@ import { state, resetTableState } from "../core/state.js";
 
 export const config = {
   slug: "crypto-funding-rates-archive",
+  navLabel: "Crypto Funding",
   title: "Crypto Funding Rates Archive",
   eyebrow: "Derivatives & Market Structure",
   accent: "amber",
